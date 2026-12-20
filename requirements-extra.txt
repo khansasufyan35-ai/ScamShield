@@ -1,0 +1,5 @@
+# Optional extras (the main app only needs requirements.txt)
+python-telegram-bot   # telegram_bot.py
+fastapi               # api.py
+uvicorn               # api.py
+pytest                # test_scamshield.py

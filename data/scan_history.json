@@ -1,0 +1,602 @@
+[
+  {
+    "Date": "2026-12-19 20:08:00",
+    "Type": "Website",
+    "Scanned Item": "https://www.google.com",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 20:06:54",
+    "Type": "Website",
+    "Scanned Item": "https://www.google.com",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 20:05:31",
+    "Type": "SMS",
+    "Scanned Item": "URGENT! You have won a cash reward. Claim now.\nHi, are you coming to class today?\nFree entry in a weekly competition. Text WIN to 80086 now.\nOk, I will call you after dinner.\nhttps://www.google.com",
+    "Result": "spam",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 20:00:20",
+    "Type": "Website",
+    "Scanned Item": "http://192.168.1.1/login/verify-account.php",
+    "Result": "Phishing",
+    "Risk Score": 99.44,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:31:08",
+    "Result": "spam",
+    "Risk Score": 58.9,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:31:01",
+    "Result": "spam",
+    "Risk Score": 53.6,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:30:59",
+    "Result": "ham",
+    "Risk Score": 25.6,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:30:31",
+    "Result": "ham",
+    "Risk Score": 35.3,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:23:29",
+    "Result": "spam",
+    "Risk Score": 54.4,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:23:08",
+    "Result": "spam",
+    "Risk Score": 52.8,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:22:57",
+    "Result": "ham",
+    "Risk Score": 46.3,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:22:15",
+    "Result": "ham",
+    "Risk Score": 37.4,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:21:26",
+    "Result": "spam",
+    "Risk Score": 58.8,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:21:14",
+    "Result": "spam",
+    "Risk Score": 60.0,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:20:56",
+    "Result": "ham",
+    "Risk Score": 44.0,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:20:42",
+    "Result": "ham",
+    "Risk Score": 44.0,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:20:26",
+    "Result": "ham",
+    "Risk Score": 48.4,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 03:41:13",
+    "Result": "ham",
+    "Risk Score": 43.1,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:57:02",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 03:40:49",
+    "Result": "ham",
+    "Risk Score": 50.0,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:31:08",
+    "Result": "spam",
+    "Risk Score": 58.9,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:31:01",
+    "Result": "spam",
+    "Risk Score": 53.6,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:30:59",
+    "Result": "ham",
+    "Risk Score": 25.6,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:30:31",
+    "Result": "ham",
+    "Risk Score": 35.3,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:23:29",
+    "Result": "spam",
+    "Risk Score": 54.4,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:23:08",
+    "Result": "spam",
+    "Risk Score": 52.8,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:22:57",
+    "Result": "ham",
+    "Risk Score": 46.3,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:22:15",
+    "Result": "ham",
+    "Risk Score": 37.4,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:21:26",
+    "Result": "spam",
+    "Risk Score": 58.8,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:21:14",
+    "Result": "spam",
+    "Risk Score": 60.0,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:20:56",
+    "Result": "ham",
+    "Risk Score": 44.0,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:20:42",
+    "Result": "ham",
+    "Risk Score": 44.0,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 18:20:26",
+    "Result": "ham",
+    "Risk Score": 48.4,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 03:41:13",
+    "Result": "ham",
+    "Risk Score": 43.1,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:56:23",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-19 03:40:49",
+    "Result": "ham",
+    "Risk Score": 50.0,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:55:50",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-13 23:25:45",
+    "Result": "ham",
+    "Risk Score": 38.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:55:50",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-13 23:22:39",
+    "Result": "ham",
+    "Risk Score": 27.9,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:55:50",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-13 23:22:37",
+    "Result": "ham",
+    "Risk Score": 27.9,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:55:50",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-13 23:22:00",
+    "Result": "ham",
+    "Risk Score": 41.1,
+    "Risk Level": "Medium"
+  },
+  {
+    "Date": "2026-12-19 19:55:50",
+    "Type": "SMS",
+    "Scanned Item": "2026-12-13 23:21:13",
+    "Result": "ham",
+    "Risk Score": 33.1,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:54:01",
+    "Type": "SMS",
+    "Scanned Item": "URGENT! You have won a cash reward. Claim now.",
+    "Result": "spam",
+    "Risk Score": 91.0,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:54:01",
+    "Type": "SMS",
+    "Scanned Item": "Hi, are you coming to class today?",
+    "Result": "ham",
+    "Risk Score": 0.3,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:54:01",
+    "Type": "SMS",
+    "Scanned Item": "Free entry in a weekly competition. Text WIN to 80086 now.",
+    "Result": "spam",
+    "Risk Score": 76.7,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:54:01",
+    "Type": "SMS",
+    "Scanned Item": "Ok, I will call you after dinner.",
+    "Result": "ham",
+    "Risk Score": 0.5,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:53:17",
+    "Type": "Website",
+    "Scanned Item": "https://www.google.com",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:53:17",
+    "Type": "Website",
+    "Scanned Item": "https://www.wikipedia.org",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 19:53:17",
+    "Type": "Website",
+    "Scanned Item": "http://192.168.1.1/login/verify-account.php",
+    "Result": "Phishing",
+    "Risk Score": 99.44,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:53:17",
+    "Type": "Website",
+    "Scanned Item": "http://bit.ly/3xYz@free-prize",
+    "Result": "Phishing",
+    "Risk Score": 100.0,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:53:17",
+    "Type": "Website",
+    "Scanned Item": "http://free-gift-card-now.xyz/claim",
+    "Result": "Phishing",
+    "Risk Score": 91.78,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:52:31",
+    "Type": "Website",
+    "Scanned Item": "http://192.168.1.1/login/verify-account.php",
+    "Result": "Phishing",
+    "Risk Score": 99.44,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:52:31",
+    "Type": "Website",
+    "Scanned Item": "http://secure-paypal-login.verify-account.example.com/update",
+    "Result": "Phishing",
+    "Risk Score": 100.0,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:52:31",
+    "Type": "Website",
+    "Scanned Item": "http://bit.ly/3xYz@free-prize",
+    "Result": "Phishing",
+    "Risk Score": 100.0,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:52:31",
+    "Type": "Website",
+    "Scanned Item": "https://google.com.evil-site.com/login",
+    "Result": "Phishing",
+    "Risk Score": 87.41,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:52:31",
+    "Type": "Website",
+    "Scanned Item": "http://free-gift-card-now.xyz/claim",
+    "Result": "Phishing",
+    "Risk Score": 91.78,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:43:54",
+    "Type": "SMS",
+    "Scanned Item": "Professional Home Cleaning in Montreal, Calgary, Toronto & Vancouver",
+    "Result": "ham",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 19:43:36",
+    "Type": "Website",
+    "Scanned Item": "http://secure-login-verify-account.example.com",
+    "Result": "Phishing",
+    "Risk Score": 93.37,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 19:12:49",
+    "Type": "SMS",
+    "Scanned Item": "Congratulations! You have won a free prize. Claim your reward now!",
+    "Result": "spam",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 19:12:00",
+    "Type": "SMS",
+    "Scanned Item": "Your meeting is scheduled for 10 AM.",
+    "Result": "ham",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 19:11:19",
+    "Type": "SMS",
+    "Scanned Item": "Please bring your notebook tomorrow.",
+    "Result": "ham",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 18:31:08",
+    "Type": "Website",
+    "Scanned Item": "http://secure-login-example.invalid/account/verify",
+    "Result": "Phishing",
+    "Risk Score": 86.48,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 18:31:01",
+    "Type": "Website",
+    "Scanned Item": "https://www.microsoft.com",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 18:31:01",
+    "Type": "Website",
+    "Scanned Item": "https://www.microsoft.com",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 18:30:59",
+    "Type": "Website",
+    "Scanned Item": "https://www.microsoft.com",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 18:30:59",
+    "Type": "Website",
+    "Scanned Item": "https://www.microsoft.com",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 18:30:31",
+    "Type": "Website",
+    "Scanned Item": "https://www.wikipedia.org",
+    "Result": "Legitimate",
+    "Risk Score": 5.0,
+    "Risk Level": "Low"
+  },
+  {
+    "Date": "2026-12-19 18:23:29",
+    "Type": "SMS",
+    "Scanned Item": "Thank you for your order. Your parcel is on the way.",
+    "Result": "ham",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 18:23:08",
+    "Type": "Website",
+    "Scanned Item": "http://bank-security-example.invalid/confirm",
+    "Result": "Phishing",
+    "Risk Score": 84.36,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 18:22:57",
+    "Type": "Website",
+    "Scanned Item": "http://account-update-example.invalid/login",
+    "Result": "Phishing",
+    "Risk Score": 86.48,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 18:22:15",
+    "Type": "Website",
+    "Scanned Item": "http://secure-login-example.invalid/account/verify",
+    "Result": "Phishing",
+    "Risk Score": 86.48,
+    "Risk Level": "High"
+  },
+  {
+    "Date": "2026-12-19 18:21:26",
+    "Type": "SMS",
+    "Scanned Item": "agr ma kaho ka mujy koi msg ya email spam aya or usi time pata lag jaya spam ha ya ni tu ya kasy h ga",
+    "Result": "ham",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 18:21:14",
+    "Type": "SMS",
+    "Scanned Item": "Congratulations! You have won a free prize. Claim your reward now!",
+    "Result": "spam",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 18:20:56",
+    "Type": "SMS",
+    "Scanned Item": "URGENT! You have won a cash reward. Claim now!",
+    "Result": "spam",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 18:20:42",
+    "Type": "SMS",
+    "Scanned Item": "You are selected for a special offer. Call now to claim your prize!",
+    "Result": "spam",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 18:20:26",
+    "Type": "SMS",
+    "Scanned Item": "Thank you for your order. Your parcel is on the way.",
+    "Result": "ham",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 03:41:13",
+    "Type": "SMS",
+    "Scanned Item": "bjkjgnxfh",
+    "Result": "ham",
+    "Risk Score": "N/A",
+    "Risk Level": "N/A"
+  },
+  {
+    "Date": "2026-12-19 03:40:49",
+    "Type": "Website",
+    "Scanned Item": "http://paypa1-login-example.com",
+    "Result": "Phishing",
+    "Risk Score": 82.25,
+    "Risk Level": "High"
+  }
+]

@@ -1,363 +1,655 @@
 
-# ==========================================
-# SCAMSHIELD AI - OOP PREDICTION SYSTEM
-# Website Phishing Detection + Risk Score
-# + Explainable AI
-# ==========================================
-
-import joblib
-import pandas as pd
-from pathlib import Path
-from urllib.parse import urlparse
+import os
 import re
 import ipaddress
+import pickle
+import joblib
+import numpy as np
+import pandas as pd
+from urllib.parse import urlparse
+
+
+def looks_like_url(text):
+    """True when the text is one URL / domain / IP address, not a sentence."""
+    text = (text or "").strip()
+
+    if not text or any(ch.isspace() for ch in text):
+        return False
+
+    if re.match(r"^(https?|ftp)://\S+$", text, re.IGNORECASE):
+        return True
+
+    host = re.split(r"[/?#]", text, maxsplit=1)[0]
+    host = host.split("@")[-1].split(":")[0]
+
+    if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", host):
+        return True
+
+    return bool(
+        re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,}", host, re.IGNORECASE)
+    )
+
+
+def normalize_url(url):
+    """Add https:// when the user typed only a domain."""
+    url = url.strip()
+    return url if "://" in url else "https://" + url
+
+
+def explain_sms(model, text, top_n=6):
+    """
+    Spam probability and the words that pushed the decision toward
+    spam (or toward normal) for one message.
+    """
+    info = {"spam_probability": None, "top_words": [], "safe_words": []}
+
+    try:
+        classes = list(model.classes_)
+        spam_index = classes.index("spam")
+        info["spam_probability"] = float(
+            model.predict_proba([text])[0][spam_index] * 100
+        )
+    except Exception:
+        spam_index = None
+
+    try:
+        prep = model[:-1]
+        final = model.steps[-1][1]
+
+        matrix = prep.transform([text])
+        names = prep.get_feature_names_out()
+
+        if hasattr(final, "coef_"):
+            coef = final.coef_[0]
+            if list(final.classes_)[1] != "spam":
+                coef = -coef
+        elif hasattr(final, "calibrated_classifiers_"):
+            inner = [
+                getattr(c, "estimator", None) or getattr(c, "base_estimator")
+                for c in final.calibrated_classifiers_
+            ]
+            coef = np.mean([e.coef_[0] for e in inner], axis=0)
+            if list(final.classes_)[1] != "spam":
+                coef = -coef
+        elif hasattr(final, "feature_log_prob_"):
+            order = list(final.classes_)
+            coef = (
+                final.feature_log_prob_[order.index("spam")]
+                - final.feature_log_prob_[order.index("ham")]
+            )
+        else:
+            return info
+
+        values = matrix.toarray()[0] * coef
+        rows = []
+
+        for index in np.nonzero(values)[0]:
+            name = str(names[index])
+
+            # keep readable word features, skip character n-grams
+            if name.startswith("char__"):
+                continue
+
+            rows.append((name.replace("word__", ""), float(values[index])))
+
+        rows.sort(key=lambda item: item[1], reverse=True)
+
+        info["top_words"] = [
+            {"word": w, "weight": round(v, 3)}
+            for w, v in rows if v > 0
+        ][:top_n]
+
+        info["safe_words"] = [
+            {"word": w, "weight": round(v, 3)}
+            for w, v in reversed(rows) if v < 0
+        ][:3]
+
+    except Exception:
+        pass
+
+    return info
+
+
+# Well-known domains. Matching is exact or a true subdomain, so
+# "google.com.evil.com" and "evil.com/google.com" are NOT trusted.
+TRUSTED_DOMAINS = {
+    "google.com", "gmail.com", "youtube.com", "facebook.com", "instagram.com",
+    "whatsapp.com", "wikipedia.org", "wikimedia.org", "github.com",
+    "gitlab.com", "microsoft.com", "live.com", "office.com", "outlook.com",
+    "apple.com", "icloud.com", "amazon.com", "linkedin.com", "twitter.com",
+    "x.com", "reddit.com", "netflix.com", "spotify.com", "paypal.com",
+    "ebay.com", "yahoo.com", "bing.com", "duckduckgo.com", "zoom.us",
+    "dropbox.com", "adobe.com", "cloudflare.com", "stackoverflow.com",
+    "stackexchange.com", "python.org", "pypi.org", "streamlit.io",
+    "kaggle.com", "scikit-learn.org", "pydata.org", "numpy.org",
+    "matplotlib.org", "openai.com", "chatgpt.com", "anthropic.com",
+    "claude.ai", "mozilla.org", "medium.com", "quora.com", "bbc.com",
+    "cnn.com", "nytimes.com", "who.int", "un.org", "w3.org", "oracle.com",
+    "ibm.com", "intel.com", "nvidia.com", "salesforce.com", "slack.com",
+    "telegram.org", "discord.com", "tiktok.com", "pinterest.com",
+    "twitch.tv", "imdb.com", "canva.com", "notion.so", "trello.com",
+    "atlassian.com", "daraz.pk", "dawn.com",
+}
+
+# Registries that only governments / universities can register under.
+TRUSTED_SUFFIXES = (".gov.pk", ".edu.pk", ".gov")
+
+
+# Brands that scammers often imitate, and words / endings seen in scam URLs.
+IMPERSONATED_BRANDS = (
+    "google", "gmail", "youtube", "facebook", "instagram", "whatsapp",
+    "microsoft", "outlook", "apple", "icloud", "amazon", "linkedin",
+    "twitter", "netflix", "paypal", "yahoo", "dropbox", "chatgpt",
+    "openai", "easypaisa", "jazzcash", "binance"
+)
+
+SUSPICIOUS_TLDS = (
+    ".xyz", ".top", ".click", ".tk", ".ml", ".ga", ".cf", ".gq",
+    ".work", ".zip", ".country", ".loan", ".icu", ".buzz"
+)
+
+SUSPICIOUS_WORDS = (
+    "login", "verify", "secure", "account", "update", "bank", "free",
+    "prize", "claim", "gift", "confirm", "password", "signin", "wallet"
+)
+
+
+def is_trusted_domain(hostname):
+    hostname = (hostname or "").lower().strip(".")
+
+    if not hostname:
+        return False
+
+    if hostname.endswith(TRUSTED_SUFFIXES):
+        return True
+
+    return any(
+        hostname == domain or hostname.endswith("." + domain)
+        for domain in TRUSTED_DOMAINS
+    )
 
 
 class ScamShieldPredictor:
 
     def __init__(self):
 
-        base_dir = Path(__file__).resolve().parent
+        BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-        self.model = joblib.load(
-            base_dir / "models" / "scamshield_model.pkl"
+        model_path = os.path.join(
+            BASE_DIR, "models", "scamshield_model.pkl"
         )
 
-        self.feature_names = joblib.load(
-            base_dir / "models" / "feature_names.pkl"
+        feature_path = os.path.join(
+            BASE_DIR, "models", "feature_names.pkl"
         )
 
-        # Common URL shortening services
-        self.shortening_services = [
-            "bit.ly",
-            "tinyurl.com",
-            "t.co",
-            "goo.gl",
-            "ow.ly",
-            "is.gd",
-            "buff.ly",
-            "adf.ly",
-            "bit.do",
-            "cutt.ly",
-            "shorturl.at",
-            "rebrand.ly"
+        # train_model.py saves with joblib.dump(), so load with joblib.
+        # (pickle.load on a joblib file gives "STACK_GLOBAL requires str")
+        self.model = self._load_file(model_path)
+        self.feature_names = list(self._load_file(feature_path))
+
+        # Standard phishing website dataset features
+        self.expected_features = [
+            "having_IP_Address",
+            "URL_Length",
+            "Shortining_Service",
+            "having_At_Symbol",
+            "double_slash_redirecting",
+            "Prefix_Suffix",
+            "having_Sub_Domain",
+            "SSLfinal_State",
+            "Domain_registeration_length",
+            "Favicon",
+            "port",
+            "HTTPS_token",
+            "Request_URL",
+            "URL_of_Anchor",
+            "Links_in_tags",
+            "SFH",
+            "Submitting_to_email",
+            "Abnormal_URL",
+            "Redirect",
+            "on_mouseover",
+            "RightClick",
+            "popUpWidnow",
+            "Iframe",
+            "age_of_domain",
+            "DNSRecord",
+            "web_traffic",
+            "Page_Rank",
+            "Google_Index",
+            "Links_pointing_to_page",
+            "Statistical_report"
         ]
 
-    # ======================================
-    # FEATURE EXTRACTION
-    # ======================================
+
+    @staticmethod
+    def _load_file(path):
+        """Load a saved file with joblib, falling back to pickle."""
+        try:
+            return joblib.load(path)
+        except Exception:
+            with open(path, "rb") as file:
+                return pickle.load(file)
+
+    # ==========================================
+    # 1. EXTRACT WEBSITE FEATURES
+    # ==========================================
+
+    def _feature_dict(self, url):
+
+        parsed = urlparse(url)
+        domain = parsed.netloc.lower()
+        hostname = parsed.hostname or ""
+        path = parsed.path
+
+        features = {}
+
+        # IP Address
+        try:
+            ipaddress.ip_address(hostname)
+            features["having_IP_Address"] = -1
+        except ValueError:
+            features["having_IP_Address"] = 1
+
+        # URL Length
+        if len(url) < 54:
+            features["URL_Length"] = 1
+        elif len(url) <= 75:
+            features["URL_Length"] = 0
+        else:
+            features["URL_Length"] = -1
+
+        # URL Shortening Services
+        shortening_services = [
+            "bit.ly", "tinyurl.com", "goo.gl",
+            "t.co", "ow.ly", "is.gd",
+            "buff.ly", "shorturl.at"
+        ]
+
+        if any(service in hostname for service in shortening_services):
+            features["Shortining_Service"] = -1
+        else:
+            features["Shortining_Service"] = 1
+
+        # @ Symbol
+        features["having_At_Symbol"] = -1 if "@" in url else 1
+
+        # Double Slash Redirecting
+        if "//" in url[url.find("://") + 3:]:
+            features["double_slash_redirecting"] = -1
+        else:
+            features["double_slash_redirecting"] = 1
+
+        # Prefix and Suffix
+        features["Prefix_Suffix"] = -1 if "-" in hostname else 1
+
+        # Subdomain (dataset rule: ignore "www." and a country-code TLD)
+        clean_host = hostname[4:] if hostname.startswith("www.") else hostname
+        dot_count = clean_host.count(".")
+
+        if re.search(
+            r"\.(com|co|org|net|edu|gov|ac)\.[a-z]{2}$", clean_host
+        ):
+            dot_count -= 1
+
+        if dot_count >= 3:
+            features["having_Sub_Domain"] = -1
+        elif dot_count == 2:
+            features["having_Sub_Domain"] = 0
+        else:
+            features["having_Sub_Domain"] = 1
+
+        # HTTPS / SSL
+        features["SSLfinal_State"] = (
+            1 if parsed.scheme.lower() == "https" else -1
+        )
+
+        # Domain Registration Length
+        # Requires external domain registration information.
+        features["Domain_registeration_length"] = 0
+
+        # Favicon
+        features["Favicon"] = 0
+
+        # Port
+        if parsed.port is not None and parsed.port not in [80, 443]:
+            features["port"] = -1
+        else:
+            features["port"] = 1
+
+        # HTTPS Token in Domain
+        if "https" in hostname:
+            features["HTTPS_token"] = -1
+        else:
+            features["HTTPS_token"] = 1
+
+        # Website content-based features
+        # These cannot be reliably measured from URL alone.
+
+        features["Request_URL"] = 0
+        features["URL_of_Anchor"] = 0
+        features["Links_in_tags"] = 0
+        features["SFH"] = 0
+
+        # Email submission indicator
+        if "mailto:" in url.lower():
+            features["Submitting_to_email"] = -1
+        else:
+            features["Submitting_to_email"] = 1
+
+        # Abnormal URL
+        if hostname and hostname in url.lower():
+            features["Abnormal_URL"] = 1
+        else:
+            features["Abnormal_URL"] = -1
+
+        # Redirect
+        features["Redirect"] = 0
+
+        # Mouse Over
+        features["on_mouseover"] = 0
+
+        # Right Click
+        features["RightClick"] = 0
+
+        # Popup Window
+        features["popUpWidnow"] = 0
+
+        # Iframe
+        features["Iframe"] = 0
+
+        # Domain age
+        features["age_of_domain"] = 0
+
+        # DNS Record
+        features["DNSRecord"] = 0
+
+        # Web Traffic
+        features["web_traffic"] = 0
+
+        # Page Rank
+        features["Page_Rank"] = 0
+
+        # Google Index
+        features["Google_Index"] = 0
+
+        # Links pointing to page
+        features["Links_pointing_to_page"] = 0
+
+        # Statistical Report
+        features["Statistical_report"] = 0
+
+        return features
 
     def extract_features(self, url):
 
-        url = url.strip()
+        # Maintain the exact feature order used during training.
+        feature_data = pd.DataFrame([self._feature_dict(url)])
 
-        if not re.match(r"^https?://", url, re.I):
-            url = "https://" + url
+        feature_data = feature_data.reindex(
+            columns=self.feature_names,
+            fill_value=0
+        )
+
+        return feature_data
+
+    # ==========================================
+    # 1B. RULE-BASED RED FLAGS
+    # ==========================================
+
+    def rule_flags(self, url):
+        """Return a list of (points, reason) for clear red flags."""
 
         parsed = urlparse(url)
+        hostname = (parsed.hostname or "").lower()
+        netloc = parsed.netloc.lower()
+        text = (hostname + parsed.path + (parsed.query or "")).lower()
 
-        domain = parsed.hostname or ""
-        domain = domain.lower()
+        f = self._feature_dict(url)
+        flags = []
 
-        path = parsed.path or ""
+        if f.get("having_IP_Address") == -1:
+            flags.append((45, "The address is a raw IP number, not a domain name."))
 
-        full_url = url.lower()
+        if f.get("having_At_Symbol") == -1:
+            flags.append((40, "The URL contains an @ symbol that can hide the real destination."))
 
-        # Check whether domain is an IP address
-        try:
-            ipaddress.ip_address(domain)
-            has_ip = True
-        except ValueError:
-            has_ip = False
+        if f.get("Shortining_Service") == -1:
+            flags.append((30, "A link-shortening service hides the real destination."))
 
-        # URL length feature
-        url_length = len(url)
+        if f.get("port") == -1:
+            flags.append((25, "The URL uses an unusual port number."))
 
-        if url_length >= 75:
-            url_length_feature = -1
-        elif url_length >= 54:
-            url_length_feature = 0
+        if f.get("double_slash_redirecting") == -1:
+            flags.append((25, "The URL has a hidden double-slash redirect."))
+
+        if f.get("having_Sub_Domain") == -1:
+            flags.append((15, "The domain has many subdomain levels."))
+
+        if f.get("SSLfinal_State") == -1:
+            flags.append((15, "The connection is not encrypted (no HTTPS)."))
+
+        if f.get("Prefix_Suffix") == -1:
+            flags.append((10, "The domain name contains a hyphen."))
+
+        if f.get("URL_Length") == -1:
+            flags.append((10, "The URL is unusually long."))
+
+        brand = next((b for b in IMPERSONATED_BRANDS if b in netloc), None)
+
+        if brand and not is_trusted_domain(hostname):
+            flags.append((
+                40,
+                f'The address uses the brand name "{brand}" but is not the '
+                f"official {brand} website."
+            ))
+
+        if hostname.endswith(SUSPICIOUS_TLDS):
+            flags.append((20, "The domain ending is often used by scam sites."))
+
+        words = [w for w in SUSPICIOUS_WORDS if w in text]
+
+        if words:
+            flags.append((
+                min(24, 8 * len(words)),
+                "The URL contains scam-style words: " + ", ".join(words[:4]) + "."
+            ))
+
+        return flags
+
+    def rule_risk(self, url):
+        return min(100, sum(points for points, _ in self.rule_flags(url)))
+
+    # ==========================================
+    # 2. PREDICT WEBSITE
+    # ==========================================
+
+    def predict_website(self, url):
+
+        return self.predict_website_with_score(url)["result"]
+
+    # ==========================================
+    # 3. PREDICTION WITH RISK SCORE
+    # ==========================================
+
+    def predict_website_with_score(self, url):
+
+        if is_trusted_domain(urlparse(url).hostname):
+            return {
+                "result": "Legitimate",
+                "risk_score": 5.0,
+                "risk_level": "Low",
+                "trusted_domain": True
+            }
+
+        features = self.extract_features(url)
+
+        prediction = self.model.predict(features)[0]
+
+        if str(prediction).strip() in ["-1", "-1.0"]:
+            result = "Phishing"
+        elif str(prediction).strip() in ["1", "1.0"]:
+            result = "Legitimate"
         else:
-            url_length_feature = 1
+            result = str(prediction)
 
-        # Check URL shortening service
-        is_shortened = any(
-            service in domain
-            for service in self.shortening_services
+        # Get phishing probability from model
+        if hasattr(self.model, "predict_proba"):
+
+            probabilities = self.model.predict_proba(features)[0]
+
+            classes = list(self.model.classes_)
+
+            phishing_index = None
+
+            for index, label in enumerate(classes):
+                if str(label).strip() in ["-1", "-1.0"]:
+                    phishing_index = index
+                    break
+
+            if phishing_index is not None:
+                risk_score = float(
+                    probabilities[phishing_index] * 100
+                )
+            else:
+                risk_score = 100.0 if result == "Phishing" else 0.0
+
+        else:
+            # Fallback for models without predict_proba.
+            risk_score = 100.0 if result == "Phishing" else 0.0
+
+        # Combine the model's risk with the rule-based red flags.
+        model_risk = max(0.0, min(100.0, risk_score))
+        rules = self.rule_risk(url)
+
+        risk_score = model_risk + (100.0 - model_risk) * rules / 100.0
+
+        risk_score = round(
+            max(0, min(100, risk_score)), 2
         )
 
-        shortening_feature = -1 if is_shortened else 1
+        result = "Phishing" if risk_score >= 50 else "Legitimate"
 
-        # Check subdomains
-        domain_parts = domain.split(".")
-
-        if domain.startswith("www."):
-            domain_parts = domain_parts[1:]
-
-        subdomain_count = max(
-            len(domain_parts) - 2,
-            0
-        )
-
-        if subdomain_count >= 2:
-            subdomain_feature = -1
-        elif subdomain_count == 1:
-            subdomain_feature = 0
+        if risk_score >= 70:
+            risk_level = "High"
+        elif risk_score >= 40:
+            risk_level = "Medium"
         else:
-            subdomain_feature = 1
+            risk_level = "Low"
 
-        # HTTPS feature
-        is_https = parsed.scheme.lower() == "https"
-
-        ssl_feature = 1 if is_https else -1
-
-        # Check unusual port
-        try:
-            port = parsed.port
-        except ValueError:
-            port = None
-
-        if port is None or port in [80, 443]:
-            port_feature = 1
-        else:
-            port_feature = -1
-
-        # Check @ symbol
-        at_symbol_feature = -1 if "@" in url else 1
-
-        # Check double slash redirecting
-        double_slash_position = url.find("//", 7)
-
-        if double_slash_position >= 0:
-            double_slash_feature = -1
-        else:
-            double_slash_feature = 1
-
-        # Check prefix and suffix
-        prefix_suffix_feature = (
-            -1 if "-" in domain else 1
-        )
-
-        # Check HTTPS token in domain
-        https_token_feature = (
-            -1 if "https" in domain else 1
-        )
-
-        # Check mailto
-        submitting_email_feature = (
-            -1 if "mailto:" in full_url else 1
-        )
-
-        # Abnormal URL heuristic
-        if "@" in url or domain == "":
-            abnormal_url_feature = -1
-        else:
-            abnormal_url_feature = 1
-
-        # Build feature dictionary
-        features = {
-
-            "having_IP_Address":
-                -1 if has_ip else 1,
-
-            "URL_Length":
-                url_length_feature,
-
-            "Shortining_Service":
-                shortening_feature,
-
-            "having_At_Symbol":
-                at_symbol_feature,
-
-            "double_slash_redirecting":
-                double_slash_feature,
-
-            "Prefix_Suffix":
-                prefix_suffix_feature,
-
-            "having_Sub_Domain":
-                subdomain_feature,
-
-            "SSLfinal_State":
-                ssl_feature,
-
-            # External domain information unavailable
-            "Domain_registeration_length": 0,
-
-            "Favicon": 0,
-
-            "port":
-                port_feature,
-
-            "HTTPS_token":
-                https_token_feature,
-
-            # Actual webpage analysis unavailable
-            "Request_URL": 0,
-
-            "URL_of_Anchor": 0,
-
-            "Links_in_tags": 0,
-
-            "SFH": 0,
-
-            "Submitting_to_email":
-                submitting_email_feature,
-
-            "Abnormal_URL":
-                abnormal_url_feature,
-
-            "Redirect": 0,
-
-            "on_mouseover": 0,
-
-            "RightClick": 0,
-
-            "popUpWidnow": 0,
-
-            "Iframe": 0,
-
-            "age_of_domain": 0,
-
-            "DNSRecord": 0,
-
-            "web_traffic": 0,
-
-            "Page_Rank": 0,
-
-            "Google_Index": 0,
-
-            "Links_pointing_to_page": 0,
-
-            "Statistical_report": 0
+        return {
+            "result": result,
+            "risk_score": risk_score,
+            "risk_level": risk_level,
+            "trusted_domain": False,
+            "model_risk": round(model_risk, 2),
+            "rule_risk": rules
         }
 
-        # Keep exact feature order used during training
-        ordered_features = [
-            features[col]
-            for col in self.feature_names
-        ]
-
-        return pd.DataFrame(
-            [ordered_features],
-            columns=self.feature_names
-        )
-
-    # ======================================
-    # EXPLAINABLE AI
-    # ======================================
+    # ==========================================
+    # 4. EXPLAINABLE AI
+    # ==========================================
 
     def explain_website(self, url):
 
-        data = self.extract_features(url)
+        features = self.extract_features(url)
 
-        # Convert feature row to dictionary
-        features = data.iloc[0].to_dict()
+        reasons = []
 
-        explanations = []
+        if is_trusted_domain(urlparse(url).hostname):
+            reasons.append(
+                "The domain is on the list of well-known trusted websites. "
+                "This does not guarantee that every page on it is safe."
+            )
+
+        values = features.iloc[0].to_dict()
 
         # IP Address
-        if features.get("having_IP_Address") == -1:
-            explanations.append(
-                "The URL uses an IP address instead of "
-                "a regular domain name."
+        if values.get("having_IP_Address") == -1:
+            reasons.append(
+                "The URL uses an IP address instead of a regular domain name."
             )
 
         # URL Length
-        if features.get("URL_Length") == -1:
-            explanations.append(
-                "The URL is very long. Long URLs can sometimes "
-                "make the address difficult to inspect."
+        if values.get("URL_Length") == -1:
+            reasons.append(
+                "The URL is relatively long, which can be a suspicious indicator."
+            )
+        elif values.get("URL_Length") == 1:
+            reasons.append(
+                "The URL is relatively short. Length alone does not establish safety."
             )
 
-        elif features.get("URL_Length") == 0:
-            explanations.append(
-                "The URL length is in the medium range "
-                "according to the dataset's feature encoding."
-            )
-
-        # URL Shortening Service
-        if features.get("Shortining_Service") == -1:
-            explanations.append(
-                "The URL appears to use a URL shortening service. "
-                "Its final destination may not be obvious."
+        # Shortening Service
+        if values.get("Shortining_Service") == -1:
+            reasons.append(
+                "The URL uses a recognised URL shortening service."
             )
 
         # @ Symbol
-        if features.get("having_At_Symbol") == -1:
-            explanations.append(
-                "The URL contains an @ symbol, which can sometimes "
-                "be used in misleading addresses."
+        if values.get("having_At_Symbol") == -1:
+            reasons.append(
+                "The URL contains an @ symbol, which can disguise its destination."
             )
 
-        # Double Slash Redirecting
-        if features.get("double_slash_redirecting") == -1:
-            explanations.append(
-                "The URL contains an additional double-slash "
-                "pattern that may be worth checking."
+        # Double Slash
+        if values.get("double_slash_redirecting") == -1:
+            reasons.append(
+                "An additional double slash appears in the URL path."
             )
 
-        # Prefix and Suffix
-        if features.get("Prefix_Suffix") == -1:
-            explanations.append(
-                "The domain contains a hyphen. This is not always "
-                "dangerous, but should be checked carefully."
+        # Hyphen
+        if values.get("Prefix_Suffix") == -1:
+            reasons.append(
+                "The domain contains a hyphen. This alone does not mean it is unsafe."
             )
 
-        # Subdomains
-        if features.get("having_Sub_Domain") == -1:
-            explanations.append(
-                "The domain contains multiple subdomains."
-            )
-
-        elif features.get("having_Sub_Domain") == 0:
-            explanations.append(
-                "The domain contains one subdomain."
+        # Subdomain
+        if values.get("having_Sub_Domain") == -1:
+            reasons.append(
+                "The domain contains multiple subdomain levels."
             )
 
         # HTTPS
-        if features.get("SSLfinal_State") == -1:
-            explanations.append(
+        if values.get("SSLfinal_State") == -1:
+            reasons.append(
                 "The URL does not use HTTPS."
             )
-
-        elif features.get("SSLfinal_State") == 1:
-            explanations.append(
-                "The URL uses HTTPS. This encrypts the connection "
-                "but does not guarantee that the website is trustworthy."
+        else:
+            reasons.append(
+                "The URL uses HTTPS, but encryption does not guarantee trustworthiness."
             )
 
-        # Unusual Port
-        if features.get("port") == -1:
-            explanations.append(
-                "The URL uses a port other than the commonly "
-                "expected ports."
+        # Port
+        if values.get("port") == -1:
+            reasons.append(
+                "The URL uses a non-standard port."
             )
 
-        # HTTPS Token in Domain
-        if features.get("HTTPS_token") == -1:
-            explanations.append(
-                "The domain contains the word 'https'. "
-                "This word in a domain does not itself make "
-                "a website secure."
+        # HTTPS token
+        if values.get("HTTPS_token") == -1:
+            reasons.append(
+                "The domain contains the word HTTPS, which may be misleading."
             )
 
-        # Email Submission
-        if features.get("Submitting_to_email") == -1:
-            explanations.append(
-                "The URL contains a mailto pattern related "
-                "to email submission."
+        # Email
+        if values.get("Submitting_to_email") == -1:
+            reasons.append(
+                "The URL contains a mailto reference."
             )
 
-        # Abnormal URL
-        if features.get("Abnormal_URL") == -1:
-            explanations.append(
-                "The URL has an abnormal pattern according "
-                "to the feature extraction rule."
-            )
+        # Extra red flags from the rule-based checks
+        for points, reason in self.rule_flags(url):
+            if (
+                "brand name" in reason
+                or "domain ending" in reason
+                or "scam-style" in reason
+            ):
+                reasons.append(reason)
 
-        # Features that are currently unknown
-        unknown_features = [
+        # Unknown / unavailable features
+        unavailable_features = [
             "Domain_registeration_length",
             "Favicon",
             "Request_URL",
@@ -378,142 +670,16 @@ class ScamShieldPredictor:
             "Statistical_report"
         ]
 
-        unknown_count = sum(
-            1
-            for name in unknown_features
-            if features.get(name) == 0
+        unknown_count = len(
+            [f for f in unavailable_features if f not in self.feature_names]
         )
 
-        # If no indicators were found
-        if not explanations:
-            explanations.append(
-                "No selected suspicious URL indicators "
-                "were detected."
+        if not reasons:
+            reasons.append(
+                "No obvious suspicious URL indicators were found in the extracted features."
             )
 
         return {
-            "reasons": explanations,
+            "reasons": reasons,
             "unknown_features": unknown_count
         }
-
-    # ======================================
-    # BASIC WEBSITE PREDICTION
-    # ======================================
-
-    def predict_website(self, url):
-
-        data = self.extract_features(url)
-
-        prediction = self.model.predict(data)[0]
-
-        if str(prediction).strip() == "-1":
-            result = "PHISHING WEBSITE"
-        else:
-            result = "LEGITIMATE WEBSITE"
-
-        return result
-
-    # ======================================
-    # WEBSITE PREDICTION + RISK SCORE
-    # ======================================
-
-    def predict_website_with_score(self, url):
-
-        data = self.extract_features(url)
-
-        prediction = self.model.predict(data)[0]
-
-        if str(prediction).strip() == "-1":
-            result = "PHISHING WEBSITE"
-        else:
-            result = "LEGITIMATE WEBSITE"
-
-        risk_score = None
-        risk_level = "Unavailable"
-
-        # Check model probability support
-        if hasattr(self.model, "predict_proba"):
-
-            probabilities = self.model.predict_proba(data)[0]
-
-            model_classes = self.model.classes_
-
-            phishing_index = None
-
-            for index, label in enumerate(model_classes):
-
-                if str(label).strip() == "-1":
-                    phishing_index = index
-                    break
-
-            if phishing_index is not None:
-
-                risk_score = round(
-                    float(probabilities[phishing_index]) * 100
-                )
-
-                if risk_score >= 70:
-                    risk_level = "High"
-
-                elif risk_score >= 40:
-                    risk_level = "Medium"
-
-                else:
-                    risk_level = "Low"
-
-        return {
-            "result": result,
-            "risk_score": risk_score,
-            "risk_level": risk_level
-        }
-
-
-# ==========================================
-# MAIN PROGRAM
-# ==========================================
-
-if __name__ == "__main__":
-
-    scanner = ScamShieldPredictor()
-
-    print("\n================================")
-    print("       SCAMSHIELD AI")
-    print("================================")
-
-    website = input("\nEnter Website URL: ")
-
-    result = scanner.predict_website_with_score(
-        website
-    )
-
-    print("\nWebsite Analysis Result:")
-    print(result["result"])
-
-    print("\nPhishing Risk Score:")
-
-    if result["risk_score"] is not None:
-
-        print(f'{result["risk_score"]}%')
-
-        print(f'Risk Level: {result["risk_level"]}')
-
-    else:
-        print(
-            "Probability score is not available "
-            "for this model."
-        )
-
-    # Explainable AI output
-    explanation = scanner.explain_website(website)
-
-    print("\nWhy This Result?")
-
-    for reason in explanation["reasons"]:
-        print("-", reason)
-
-    print(
-        "\nUnknown features:",
-        explanation["unknown_features"]
-    )
-
-    print("\n================================")

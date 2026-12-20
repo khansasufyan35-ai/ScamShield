@@ -28,7 +28,7 @@ class DataAnalyzer:
             sep="\t",
             header=None,
             names=["label", "message"],
-            encoding="utf-8"
+            encoding="latin-1"
         )
 
         print("Dataset loaded successfully!")
